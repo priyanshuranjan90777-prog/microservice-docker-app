@@ -2,68 +2,104 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_TAG = "${BUILD_NUMBER}"
-        DOCKER_USER = 'rishabhraj7'
-        K8S_NAMESPACE = 'default'
+        DOCKERHUB_USER = 'priyanshu907'
     }
 
     stages {
+
         stage('Checkout') {
             steps {
-                checkout scm
+                git branch: 'feature/github-actions',
+                    url: 'https://github.com/priyanshuranjan90777-prog/microservice-docker-app.git'
             }
         }
 
-        stage('Build & Tag Docker Images') {
+        stage('Verify Repository') {
             steps {
-                script {
-                    def services = ['vote', 'result', 'worker', 'seed-data']
-                    for (svc in services) {
-                        bat "docker build -t %DOCKER_USER%/${svc}:%IMAGE_TAG% .\\${svc}"
-                    }
+                sh 'pwd'
+                sh 'ls -la'
+            }
+        }
+
+        stage('Build Vote Image') {
+            steps {
+                sh 'docker build -t vote-app:v1 ./vote'
+            }
+        }
+
+        stage('Build Result Image') {
+            steps {
+                sh 'docker build -t result-app:v1 ./result'
+            }
+        }
+
+        stage('Build Worker Image') {
+            steps {
+                sh 'docker build -t worker-app:v1 ./worker'
+            }
+        }
+
+        stage('Verify Images') {
+            steps {
+                sh 'docker images'
+            }
+        }
+
+        stage('Docker Login') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'jenkins-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+
+                    sh '''
+                    echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
+                    '''
                 }
             }
         }
 
-        stage('Push Images to DockerHub') {
+        stage('Tag Images') {
             steps {
-                withDockerRegistry([credentialsId: 'docker-hub-creds', url: '']) {
-                    script {
-                        def services = ['vote', 'result', 'worker', 'seed-data']
-                        for (svc in services) {
-                            bat "docker push %DOCKER_USER%/${svc}:%IMAGE_TAG%"
-                        }
-                    }
-                }
+                sh '''
+                docker tag vote-app:v1 $DOCKERHUB_USER/vote-app:v1
+                docker tag result-app:v1 $DOCKERHUB_USER/result-app:v1
+                docker tag worker-app:v1 $DOCKERHUB_USER/worker-app:v1
+                '''
             }
         }
 
-        stage('Deploy to AKS') {
+        stage('Push Images') {
             steps {
-                withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
-                    bat 'echo 🔄 Applying all Kubernetes manifests...'
-                    bat 'kubectl apply -f k8s-specifications\\'
+                sh '''
+                docker push $DOCKERHUB_USER/vote-app:v1
+                docker push $DOCKERHUB_USER/result-app:v1
+                docker push $DOCKERHUB_USER/worker-app:v1
+                '''
+            }
+        }
 
-                    bat 'echo 🔄 Updating images for deployments...'
-                    bat "kubectl set image deployment/vote vote=%DOCKER_USER%/vote:%IMAGE_TAG% -n %K8S_NAMESPACE%"
-                    bat "kubectl set image deployment/result result=%DOCKER_USER%/result:%IMAGE_TAG% -n %K8S_NAMESPACE%"
-                    bat "kubectl set image deployment/worker worker=%DOCKER_USER%/worker:%IMAGE_TAG% -n %K8S_NAMESPACE%"
-
-                    bat 'echo 🔍 Checking rollout status...'
-                    bat "kubectl rollout status deployment/vote -n %K8S_NAMESPACE% --timeout=60s"
-                    bat "kubectl rollout status deployment/result -n %K8S_NAMESPACE% --timeout=60s"
-                    bat "kubectl rollout status deployment/worker -n %K8S_NAMESPACE% --timeout=60s"
-                }
+        stage('Verify Docker Access') {
+            steps {
+                sh 'docker ps'
             }
         }
     }
 
     post {
+
         success {
-            echo '✅ Voting App deployed successfully to AKS!'
+            echo 'Pipeline completed successfully and images pushed to Docker Hub!'
         }
+
         failure {
-            echo '❌ Deployment failed. Please check logs above.'
+            echo 'Pipeline Failed!'
+        }
+
+        always {
+            sh 'docker logout || true'
+            echo 'Pipeline Execution Completed'
         }
     }
 }
