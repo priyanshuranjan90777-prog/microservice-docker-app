@@ -17,7 +17,7 @@ pipeline {
         stage('Verify Repository') {
             steps {
                 sh 'pwd'
-                sh 'ls'
+                sh 'ls -a'
             }
         }
 
