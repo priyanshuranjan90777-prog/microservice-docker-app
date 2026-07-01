@@ -21,6 +21,23 @@ pipeline {
             }
         }
 
+        stage('Run Tests') {
+            steps {
+                dir('vote') {
+                    sh '''
+                        python3 -m venv venv
+                        . venv/bin/activate
+                        pip install -r requirements.txt
+
+                        echo "Checking Python syntax..."
+                        python -m py_compile app.py
+
+                        echo "Application syntax is valid."
+                    '''
+                }
+            }
+        }
+
         stage('Build Vote Image') {
             steps {
                 sh 'docker build -t vote-app:v1 ./vote'
