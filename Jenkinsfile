@@ -69,9 +69,8 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
-
                     sh '''
-                    echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
+                        echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
                     '''
                 }
             }
@@ -80,9 +79,9 @@ pipeline {
         stage('Tag Images') {
             steps {
                 sh '''
-                docker tag vote-app:v1 $DOCKERHUB_USER/vote-app:v1
-                docker tag result-app:v1 $DOCKERHUB_USER/result-app:v1
-                docker tag worker-app:v1 $DOCKERHUB_USER/worker-app:v1
+                    docker tag vote-app:v1 $DOCKERHUB_USER/vote-app:v1
+                    docker tag result-app:v1 $DOCKERHUB_USER/result-app:v1
+                    docker tag worker-app:v1 $DOCKERHUB_USER/worker-app:v1
                 '''
             }
         }
@@ -90,14 +89,26 @@ pipeline {
         stage('Push Images') {
             steps {
                 sh '''
-                docker push $DOCKERHUB_USER/vote-app:v1
-                docker push $DOCKERHUB_USER/result-app:v1
-                docker push $DOCKERHUB_USER/worker-app:v1
+                    docker push $DOCKERHUB_USER/vote-app:v1
+                    docker push $DOCKERHUB_USER/result-app:v1
+                    docker push $DOCKERHUB_USER/worker-app:v1
                 '''
             }
         }
 
-        stage('Verify Docker Access') {
+        stage('Deploy to EC2') {
+            steps {
+                sh '''
+                    cd $WORKSPACE
+
+                    docker compose -f docker-compose.yml down || true
+                    docker compose -f docker-compose.yml pull
+                    docker compose -f docker-compose.yml up -d
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
             steps {
                 sh 'docker ps'
             }
@@ -107,7 +118,8 @@ pipeline {
     post {
 
         success {
-            echo 'Pipeline completed successfully and images pushed to Docker Hub!'
+            echo 'Pipeline completed successfully!'
+            echo 'Application deployed successfully on EC2.'
         }
 
         failure {
