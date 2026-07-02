@@ -37,7 +37,7 @@ echo "Starting Vote App..."
 docker run -d \
   --name vote \
   --network voting-network \
-  -p 8080:80 \
+  -p 9080:80 \
   priyanshu907/vote-app:v1
 
 echo "Starting Result App..."
