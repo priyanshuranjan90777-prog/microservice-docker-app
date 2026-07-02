@@ -97,16 +97,12 @@ pipeline {
         }
 
         stage('Deploy to EC2') {
-            steps {
-                sh '''
-                    cd $WORKSPACE
-
-                    docker compose -f docker-compose.yml down || true
-                    docker compose -f docker-compose.yml pull
-                    docker compose -f docker-compose.yml up -d
-                '''
-            }
-        }
+    steps {
+        sh '''
+            ./deploy.sh
+        '''
+    }
+}
 
         stage('Verify Deployment') {
             steps {
