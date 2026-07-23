@@ -19,5 +19,6 @@ spec:
         operator: "Exists"
         effect: "NoSchedule"
       containers:
-      - image: rishabhraj7/worker:latest
-        name: worker
+      - name: worker
+        image: priyanshu907/worker-app:v1
+        imagePullPolicy: IfNotPresent

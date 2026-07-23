@@ -24,7 +24,6 @@ pipeline {
         stage('Run Tests') {
             steps {
                 dir('vote') {
-                    sh '''
                         python3 -m venv venv
                         . venv/bin/activate
                         pip install -r requirements.txt
@@ -96,15 +95,7 @@ pipeline {
             }
         }
 
-        stage('Deploy to EC2') {
-    steps {
-        sh '''
-            ./deploy.sh
-        '''
-    }
-}
-
-        stage('Verify Deployment') {
+        stage('Verify Docker Access') {
             steps {
                 sh 'docker ps'
             }

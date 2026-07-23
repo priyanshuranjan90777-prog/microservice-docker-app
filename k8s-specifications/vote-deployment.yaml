@@ -19,8 +19,9 @@ spec:
         operator: "Exists"
         effect: "NoSchedule"
       containers:
-      - image: rishabhraj7/vote:latest
-        name: vote
+      - name: vote
+        image: priyanshu907/vote-app:v1
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 80
           name: vote

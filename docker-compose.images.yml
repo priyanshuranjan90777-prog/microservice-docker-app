@@ -6,10 +6,10 @@
 
 services:
   vote:
-    image: dockersamples/examplevotingapp_vote
+    image: priyanshu907/vote-app:v1
     depends_on:
       redis:
-        condition: service_healthy 
+        condition: service_healthy
     ports:
       - "8080:80"
     networks:
@@ -17,10 +17,10 @@ services:
       - back-tier
 
   result:
-    image: dockersamples/examplevotingapp_result
+    image: priyanshu907/result-app:v1
     depends_on:
       db:
-        condition: service_healthy 
+        condition: service_healthy
     ports:
       - "8081:80"
     networks:
@@ -28,12 +28,12 @@ services:
       - back-tier
 
   worker:
-    image: dockersamples/examplevotingapp_worker
+    image: priyanshu907/worker-app:v1
     depends_on:
       redis:
-        condition: service_healthy 
+        condition: service_healthy
       db:
-        condition: service_healthy 
+        condition: service_healthy
     networks:
       - back-tier
 
